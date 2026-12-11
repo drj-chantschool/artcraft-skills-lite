@@ -43,11 +43,13 @@ function Write-NoBom([string]$Path, [string]$Text) {
     [System.IO.File]::WriteAllText($Path, $Text, (New-Object System.Text.UTF8Encoding($false)))
 }
 
-# Python 3.11+, never the Microsoft Store stub (it only opens the Store)
+# Python 3.11+: the py launcher first, then python/python3 on PATH; only a real .exe, never the
+# Microsoft Store stub (it only opens the Store) or a .bat/.cmd shim (pyenv-win's run cmd.exe and
+# cscript, each in a window of its own when no console is around: 2026-12-10)
 $Python = $null
-foreach ($name in 'python', 'python3', 'py') {
+foreach ($name in 'py', 'python', 'python3') {
     foreach ($c in @(Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)) {
-        if ($c.Source -like '*\WindowsApps\*') { continue }
+        if ($c.Source -like '*\WindowsApps\*' -or [IO.Path]::GetExtension($c.Source) -ne '.exe') { continue }
         $pyArgs = if ($name -eq 'py') { @('-3', '-c') } else { @('-c') }
         # no quotes in the code: Windows PowerShell 5.1 drops embedded double quotes on a native call
         try {

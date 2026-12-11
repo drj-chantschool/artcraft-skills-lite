@@ -1042,7 +1042,11 @@ def value(v: str):
     A number JSON would respell (2.50, 0.50, 1e3, -0) is still a number (a Num or Int: a float/int for
     every check, sum and json.dumps) whose str() is the text as written, so a caption or password
     keeps its spelling. NaN and Infinity stay text (no number check accepts them). true and null still
-    become True and None: a tool that wants a setting's exact text uses raw_value()."""
+    become True and None: a tool that wants a setting's exact text uses raw_value().
+    A quoted path is taken as written: its \\ are folder separators, never JSON escapes ("C:\\Users\\..."
+    kept its quotes, as \\U is no escape; "C:\\temp\\new.txt" became a tab and a newline: 2026-12-10)."""
+    if len(v) >= 2 and v[0] == v[-1] == '"' and "\\" in v and path_start(v[1:-1]):
+        return v[1:-1]
     try:
         x = json.loads(v)
     except json.JSONDecodeError:

@@ -113,6 +113,23 @@ class Finder(unittest.TestCase):
 
 
 @unittest.skipUnless(sys.platform == "win32", "Windows only")
+class Paths(unittest.TestCase):
+    def test_a_quoted_windows_path_in_a_plan_is_taken_as_written(self):
+        for path in (r"C:\Users\me\Ann Example.txt", r"C:\temp\new.txt", r"\\server\share\a b.pdf", r".\notes\x.txt"):
+            with self.subTest(path):
+                opts, left = lite.settings(f' path="{path}"')
+                self.assertEqual((opts["path"], lite.raw_value(opts, "path"), left.strip()), (path, path, ""))
+        self.assertEqual(lite.value('"a\\tb"'), "a\tb")  # not a path: JSON as before
+        self.assertEqual(lite.value('"two words"'), "two words")
+
+    def test_windows_paths_are_paths_to_the_write_checks(self):
+        for v in (r"C:\x\y.png", "C:/x", r"\\srv\share\a", r".\a.png"):
+            self.assertTrue(lite.path_start(v), v)
+        self.assertTrue(lite.abs_path(r"C:\x") and not lite.abs_path(r".\x"))
+        self.assertFalse(lite.path_start("Frame 1/Circle") or lite.path_start("textures"))
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows only")
 class Processes(unittest.TestCase):
     def test_every_process_a_tool_starts_has_no_console_window(self):
         seen = []
