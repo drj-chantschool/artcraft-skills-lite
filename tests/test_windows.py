@@ -114,6 +114,24 @@ class Finder(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "win32", "Windows only")
 class Processes(unittest.TestCase):
+    def test_every_process_a_tool_starts_has_no_console_window(self):
+        seen = []
+        orig = subprocess.Popen.__mro__[1]._execute_child
+
+        def spy(self, args, executable, preexec_fn, close_fds, pass_fds, cwd, env, startupinfo,
+                creationflags, *rest):
+            seen.append(creationflags)
+            return orig(self, args, executable, preexec_fn, close_fds, pass_fds, cwd, env, startupinfo,
+                        creationflags, *rest)
+
+        with mock.patch.object(subprocess.Popen.__mro__[1], "_execute_child", spy):
+            subprocess.run([sys.executable, "-c", "pass"], check=True)
+            subprocess.run([sys.executable, "-c", "pass"], check=True,
+                           creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        self.assertTrue(all(f & subprocess.CREATE_NO_WINDOW for f in seen), seen)
+        self.assertTrue(seen[1] & subprocess.CREATE_NEW_PROCESS_GROUP)
+        self.assertTrue(subprocess.Popen._lite_no_window)
+
     def test_a_detached_app_outlives_nothing_and_end_process_ends_it(self):
         proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, **lite.detached())

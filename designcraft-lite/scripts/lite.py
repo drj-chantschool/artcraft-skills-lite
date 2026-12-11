@@ -363,6 +363,23 @@ def detached() -> dict:
     return {"start_new_session": True}
 
 
+if WINDOWS:
+    class _NoWindowPopen(subprocess.Popen):
+        """Every process a tool starts on Windows gets CREATE_NO_WINDOW: run from a session without a
+        console (an agent's shell), each console program (<app>-cli.exe, taskkill, cmd.exe) would
+        otherwise open a window of its own (2026-12-10: "you're spamming me with cmd windows"). It
+        hides consoles only: an app's own window still opens. A caller asking for a new console keeps it."""
+
+        def __init__(self, *args, creationflags: int = 0, **kwargs):
+            if not creationflags & subprocess.CREATE_NEW_CONSOLE:
+                creationflags |= subprocess.CREATE_NO_WINDOW
+            super().__init__(*args, creationflags=creationflags, **kwargs)
+
+    if not getattr(subprocess.Popen, "_lite_no_window", False):  # once, however many copies are loaded
+        _NoWindowPopen._lite_no_window = True
+        subprocess.Popen = _NoWindowPopen  # subprocess.run/call/check_output look it up at call time
+
+
 def end_process(pid: int, group: bool = True) -> None:
     """End a started app: SIGTERM to its process group (group=False: to the process only) on Linux and
     macOS; on Windows taskkill ends it and what it started (/T; /F, as there is no SIGTERM to catch).
