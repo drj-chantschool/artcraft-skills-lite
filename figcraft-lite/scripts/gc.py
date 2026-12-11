@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (REPLACE, App, Failed, Problems, check_steps, decode_png, describe, did_you_mean,  # noqa: E402
                   fail, fmt, guard_outputs, parse_step, read_plan_text, report, resolve, settings)
@@ -2910,7 +2911,7 @@ def cmd_start(doc: str | None, port: int) -> None:
     # The app writes its own token into FIGCRAFT_CONTROL_DIR (our state folder); nothing secret goes in argv.
     run = APP.launch("--control", str(port), *extra, gui=True, env={"FIGCRAFT_CONTROL_DIR": str(ctl_dir())})
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                            start_new_session=True)
+                            **detached())
     for _ in range(90):
         if Control_port_open(port) and (ctl_dir() / f"{port}.token").exists():
             (STATE / "state.json").write_text(json.dumps({"port": port, "pid": proc.pid}))
@@ -3027,7 +3028,7 @@ def cmd_quit() -> None:
     except (OSError, ValueError):
         fail("no app was started by figcraft-lite")
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, KeyError, PermissionError):
         pass
     (STATE / "state.json").unlink(missing_ok=True)

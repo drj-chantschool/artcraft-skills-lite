@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import abs_path, detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (App, Control, Failed, Problems, decode_png, describe, did_you_mean, fail, fmt,  # noqa: E402
                   guard_outputs, parse_step, plan_lines, read_plan_text, report, resolve, settings, step_files)
@@ -731,7 +732,7 @@ def inputs_of_project(info: dict) -> list[Path]:
     found: list[Path] = []
 
     def walk(v):
-        if isinstance(v, str) and v.startswith("/") and "\0" not in v:
+        if isinstance(v, str) and abs_path(v, tilde=False) and "\0" not in v:
             found.append(Path(v).resolve())
         elif isinstance(v, dict):
             for x in v.values():
@@ -1012,7 +1013,7 @@ def cmd_start(f: str | None, port: int) -> None:
                      secret_env={"TEXTURECRAFT_CONTROL_TOKEN": token})
     log = open(STATE / "app.log", "w")
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **detached())
     for _ in range(90):
         try:
             socket.create_connection(("127.0.0.1", port), timeout=1).close()
@@ -1082,7 +1083,7 @@ def cmd_quit() -> None:
     except (OSError, ValueError):
         fail("no app was started by texturecraft-lite")
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, KeyError, PermissionError):
         pass
     (STATE / "state.json").unlink(missing_ok=True)

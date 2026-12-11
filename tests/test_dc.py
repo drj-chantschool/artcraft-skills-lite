@@ -264,6 +264,8 @@ class Headless(unittest.TestCase):
 class NativeFonts(unittest.TestCase):
     """No app needed: a fake native install (DESIGNCRAFT_LITE_CLI) and a fake fc-list on PATH."""
 
+    @unittest.skipIf(sys.platform == "win32", "Windows: its fake designcraft-cli is a shell script")
+
     def test_a_native_install_lists_the_computers_fonts_not_the_flatpak_runtimes(self):
         # 2026-12-03, any install: natively DesignCraft uses the host's fonts, so `fonts` asks the host's
         # fc-list (the Flatpak's runtime fc-list would list fonts that app can't see).

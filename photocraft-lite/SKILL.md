@@ -10,7 +10,7 @@ metadata:
 
 You edit pictures by running the `photocraft-lite` tool in the shell. It prints a few
 plain lines and exits 0 on success, 1 on failure. If `photocraft-lite` is not found,
-run `python3 <this skill's folder>/scripts/pc.py` instead: same commands.
+run `python3 <this skill's folder>/scripts/pc.py` (`python` on Windows) instead: same commands.
 
 ## Rules
 

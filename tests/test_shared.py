@@ -11,6 +11,11 @@ sys.path.insert(0, str(ROOT / "shared"))
 import lite  # noqa: E402
 
 
+# install.sh (bash, ln, Flatpak) and symlinked homes are Linux and macOS; Windows has install.ps1
+# (tests/test_windows.py) and needs admin rights for a symlink.
+NOT_WINDOWS = unittest.skipIf(sys.platform == "win32", "Linux/macOS only: install.sh, symlinks")
+
+
 class Shared(unittest.TestCase):
     def test_every_copy_matches_the_core(self):
         core = (ROOT / "shared" / "lite.py").read_bytes()
@@ -647,6 +652,8 @@ class Core(unittest.TestCase):
                 self.assertEqual(lite.plan_and_out(["mesh cube size=2", out], False), [out, "mesh cube size=2"])
                 self.assertEqual(lite.plan_and_out([out, "a\nb"], True), ["a\nb", out])
 
+    @NOT_WINDOWS
+
     def test_home_through_a_symlink_is_still_home(self):
         import os
         import tempfile
@@ -693,6 +700,8 @@ class Core(unittest.TestCase):
             self.assertEqual(chk.number({"n": bad}, "n", "line 1", default=3), 3, bad)
             self.assertEqual(len(chk.items), 1, bad)
         self.assertEqual(lite.settings(" x n=NaN big=1e999")[0], {"n": "NaN", "big": "1e999"})
+
+    @NOT_WINDOWS
 
     def test_install_never_replaces_a_command_it_did_not_make(self):
         import os
@@ -801,6 +810,8 @@ class Core(unittest.TestCase):
             self.assertEqual(lite._words("autosave"), ["auto", "save"])
             self.assertIsNone(lite.step_writes("pref.autosave", {"on": True}, "{on?}"))
 
+    @NOT_WINDOWS
+
     def test_every_tool_compares_paths_with_a_symlinked_home(self):
         """lite.in_sandbox (which fc.py uses too) knows home in its real place; no tool compares a resolved path
         with the unresolved Path.home() any more."""
@@ -832,6 +843,8 @@ class Core(unittest.TestCase):
                             env={**os.environ, "HOME": str(link), "FILMCRAFT_LITE_INSTALL": "flatpak"})
             self.assertEqual(r.stdout.split(), [str(real / "pic.png")], r.stdout + r.stderr)
 
+    @NOT_WINDOWS
+
     def test_install_never_links_inside_a_folder_and_leaves_the_clone_clean(self):
         import os
         import subprocess
@@ -861,6 +874,9 @@ class Core(unittest.TestCase):
         self.assertEqual({t: t.stat().st_mode for t in tools}, modes)
 
 
+    @NOT_WINDOWS
+
+
     def test_install_runs_with_the_bash_and_ln_macos_ships(self):
         """macOS's /bin/bash 3.2 has no mapfile and BSD ln no -T: install.sh stopped at the first and
         linked no command with the second (the 2026-12-03 review)."""
@@ -886,6 +902,8 @@ class Core(unittest.TestCase):
             self.assertEqual(len(names), 17)
             for name in names:  # every skill when none is named, each command linked
                 self.assertTrue((Path(home) / ".local" / "bin" / name).is_symlink(), name)
+
+    @NOT_WINDOWS
 
     def test_install_adds_the_flatpak_only_for_a_missing_app(self):
         """An app found any way with its CLI is left alone; one found without its CLI, or a wrong

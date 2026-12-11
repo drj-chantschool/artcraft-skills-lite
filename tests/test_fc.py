@@ -68,7 +68,7 @@ def pixels(path, t, tmp: Path):
 @needs_app("filmcraft")
 class Headless(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="fc-test-", dir="/tmp"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="fc-test-", dir=None if sys.platform == "win32" else "/tmp"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
     def make(self, plan: str, name: str = "out.mp4") -> Path:
@@ -472,7 +472,7 @@ class HeadlessClient(unittest.TestCase):
     notifications on stdout, a call that never answers, a server that dies."""
 
     def client(self, then: str) -> subprocess.CompletedProcess:
-        tmp = Path(tempfile.mkdtemp(prefix="fc-mcp-", dir="/tmp"))
+        tmp = Path(tempfile.mkdtemp(prefix="fc-mcp-", dir=None if sys.platform == "win32" else "/tmp"))
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         (tmp / "server.py").write_text(FAKE_MCP)
         (tmp / "client.py").write_text(CLIENT)
@@ -536,6 +536,8 @@ class NativeInstall(unittest.TestCase):
             time.sleep(0.1)
         self.assertFalse(fake_native_app.running(rec["pid"]))
 
+    @unittest.skipIf(sys.platform == "win32", "Windows: POSIX paths (/usr, /etc) aren't absolute there")
+
     def test_only_the_flatpak_keeps_files_in_home_and_tmp(self):
         code = ("import sys; sys.path.insert(0, sys.argv[1])\nimport fc\n"
                 "print(fc.out_path('/usr/x.mp4'))\nprint(fc.resolve('/etc/passwd', fc.Path.cwd(), 'clip'))\n")
@@ -553,7 +555,7 @@ class Live(unittest.TestCase):
     """One app, one walk through every live command."""
 
     def test_start_show_do_shot_save_quit(self):
-        tmp = Path(tempfile.mkdtemp(prefix="fc-live-", dir="/tmp"))
+        tmp = Path(tempfile.mkdtemp(prefix="fc-live-", dir=None if sys.platform == "win32" else "/tmp"))
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         env = {"FILMCRAFT_LITE_STATE": str(tmp / "state")}  # its own app: never the user's open FilmCraft
         fc = lambda *a: globals()["fc"](*a, env=env)  # noqa: E731

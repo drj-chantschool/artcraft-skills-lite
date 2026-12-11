@@ -111,6 +111,11 @@ TITLES = {"cadcraft": "CADCraft", "craft-anything": "Craft Anything"}  # the res
 SEARCH_DIRS = ("~/Applications", "~/AppImages", "~/.local/bin", "~/.local/opt", "/opt")
 MACOS = sys.platform == "darwin"
 MAC_DIRS = ("/Applications", "~/Applications")
+# Windows: each release's installer puts <App>\<app>.exe and <app>-cli.exe in Program Files (PdfCraft
+# 0.23.2, seen 2026-12-10), a per-user install in %LOCALAPPDATA%\Programs. Tests swap these for their own.
+WINDOWS = sys.platform == "win32"
+WIN_DIRS = ("%ProgramFiles%", "%ProgramW6432%", "%ProgramFiles(x86)%", "%LOCALAPPDATA%\\Programs", "~/Applications")
+EXE = ".exe" if WINDOWS else ""
 RELEASES = "https://github.com/storytold/{name}/releases"
 CURRENT: "App | None" = None  # the App this tool drives (the last one made): in_sandbox() asks it
 
@@ -322,7 +327,57 @@ def _version_key(name: str, prefix: str) -> tuple:
 
 
 def _executable(p: Path) -> bool:
+    if WINDOWS:  # os.access says X_OK for any file there: only a program counts
+        return p.is_file() and p.suffix.lower() in (".exe", ".com", ".bat", ".cmd")
     return p.is_file() and os.access(p, os.X_OK)
+
+
+_DRIVE = re.compile(r"[A-Za-z]:[\\/]")
+
+
+def abs_path(v: str, tilde: bool = True) -> bool:
+    """Does v start as an absolute path (/x, ~/x unless tilde=False; on Windows also C:\\x, C:/x, \\\\server)?
+    Checks that refuse raw steps writing files must see Windows paths as paths too."""
+    if v.startswith("/") or (tilde and v.startswith("~")):
+        return True
+    return WINDOWS and (bool(_DRIVE.match(v)) or v.startswith("\\\\"))
+
+
+def path_start(v: str) -> bool:
+    """Does v start like a path: absolute (abs_path), or ./ ../ (on Windows also .\\ ..\\ and a lone \\)?"""
+    return abs_path(v) or v.startswith(("./", "../")) or (WINDOWS and v.startswith((".\\", "..\\", "\\")))
+
+
+def path_sep_in(v: str) -> bool:
+    """A folder separator in v: / (and \\ on Windows)."""
+    return "/" in v or (WINDOWS and "\\" in v)
+
+
+def detached() -> dict:
+    """Popen arguments that start an app on its own, outliving the tool that started it: its own
+    session on Linux and macOS (so quit can end its whole group), its own process group and hidden
+    console on Windows (the terminal's Ctrl+C can't reach it). Not DETACHED_PROCESS: an app started
+    through cmd.exe (a .cmd launcher) then loses its output, and a logged token path with it (2026-12-10)."""
+    if WINDOWS:
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
+    return {"start_new_session": True}
+
+
+def end_process(pid: int, group: bool = True) -> None:
+    """End a started app: SIGTERM to its process group (group=False: to the process only) on Linux and
+    macOS; on Windows taskkill ends it and what it started (/T; /F, as there is no SIGTERM to catch).
+    Raises ProcessLookupError when it is already gone, as os.kill does."""
+    if WINDOWS:
+        proc = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL)
+        if proc.returncode == 128 or "not found" in (proc.stderr + proc.stdout).lower():
+            raise ProcessLookupError(pid)
+        return
+    import signal
+    if group:
+        os.killpg(pid, signal.SIGTERM)
+    else:
+        os.kill(pid, signal.SIGTERM)
 
 
 def _appimage(p) -> Path | None:
@@ -424,7 +479,7 @@ class App:
             given = self._given()
             if given:
                 return given
-        if mode != "native":
+        if mode != "native" and not WINDOWS:
             self._looked.append(f"the Flatpak {self.id}")
             if shutil.which("flatpak"):
                 try:
@@ -462,10 +517,10 @@ class App:
         image = next((_appimage(p) for p in paths if p and _appimage(p)), None)
         if image:
             return Install(self, "appimage", where=str(image), appimage=image)
-        if cli_p and not gui_p and _executable(cli_p.parent / self.gui_name):
-            gui_p = cli_p.parent / self.gui_name
-        if gui_p and not cli_p and _executable(gui_p.parent / self.cli_name):
-            cli_p = gui_p.parent / self.cli_name
+        if cli_p and not gui_p and _executable(cli_p.parent / (self.gui_name + EXE)):
+            gui_p = cli_p.parent / (self.gui_name + EXE)
+        if gui_p and not cli_p and _executable(gui_p.parent / (self.cli_name + EXE)):
+            cli_p = gui_p.parent / (self.cli_name + EXE)
         return Install(self, "native", str(cli_p) if cli_p else None, str(gui_p) if gui_p else None,
                        where=str(cli_p or gui_p))
 
@@ -482,6 +537,9 @@ class App:
             yield Install(self, "appimage", where=f"{cli or gui} -> {image}", appimage=image)
         elif cli or gui:
             yield Install(self, "native", cli, gui, where=cli or gui)
+        if WINDOWS:  # no AppImages or Linux folders there
+            yield from self._windows()
+            return
         dirs = [Path(os.path.expanduser(d)) for d in SEARCH_DIRS]
         self._looked.append(f"an AppImage ({self.name}*.AppImage, any case) or an unpacked {self.name} or "
                             f"{self.name}-* folder in {', '.join(SEARCH_DIRS)}")
@@ -530,6 +588,46 @@ class App:
         if MACOS:
             yield from self._mac()
 
+    def win_dirs(self) -> list[Path]:
+        """The folders a Windows install may be in: each of WIN_DIRS (variables expanded; unset ones
+        skipped) with <App>, <App> without spaces or <app>, and any <app>-<version> folder, newest first."""
+        roots, seen = [], set()
+        for d in WIN_DIRS:
+            p = os.path.expanduser(os.path.expandvars(d))
+            if "%" in p or not p:
+                continue
+            key = os.path.normcase(os.path.abspath(p))
+            if key not in seen:
+                seen.add(key)
+                roots.append(Path(p))
+        out = []
+        for root in roots:
+            for n in dict.fromkeys((self.title, self.title.replace(" ", ""), self.name)):
+                out.append(root / n)
+            try:
+                versioned = [e for e in root.iterdir() if e.is_dir() and e.name.lower().startswith(
+                    (self.name + "-", self.name + "_")) and not e.name.lower().startswith(self.cli_name + "-")]
+            except OSError:
+                versioned = []
+            out += sorted(versioned, key=lambda e: _version_key(e.name, self.name), reverse=True)
+        return out
+
+    def _windows(self):
+        """Windows: <app>-cli.exe and <app>.exe in a WIN_DIRS folder (or its bin\\), as the release's
+        installer leaves them in C:\\Program Files\\<App>; an install with both first."""
+        self._looked.append(f"{self.cli_name}.exe in {self.title} or {self.name}-* under "
+                            f"{', '.join(WIN_DIRS)}")
+        partial = []
+        for d in self.win_dirs():
+            for b in (d, d / "bin"):
+                c, g = b / (self.cli_name + EXE), b / (self.gui_name + EXE)
+                c, g = (str(x) if _executable(x) else None for x in (c, g))
+                if c and g:
+                    yield Install(self, "native", c, g, where=str(d))
+                elif c or g:
+                    partial.append(Install(self, "native", c, g, where=str(d)))
+        yield from partial
+
     def _mac(self):
         """macOS (untested: no Mac here): the .dmg's /Applications/<App>.app, and the CLI from its own .zip,
         unzipped to ~/Applications/<app>-cli-<version>-macos-universal/<app>-cli (or on PATH)."""
@@ -558,6 +656,10 @@ class App:
 
     def get_it(self) -> str:
         """How to install the app, said plainly."""
+        if WINDOWS:
+            return (f"install it from the ArtCraft launcher, or run the Windows installer from "
+                    f"{RELEASES.format(name=self.name)} (it puts {self.gui_name}.exe and {self.cli_name}.exe in "
+                    f"Program Files\\{self.title}). Or set {self.env_prefix}_LITE_CLI to its {self.cli_name}.exe")
         return (f"install it with install.sh (the Flatpak), or get a release from {RELEASES.format(name=self.name)}: "
                 f"the .AppImage (into ~/Applications, chmod +x), the .deb, .rpm or Arch package, or the .tar.gz "
                 f"(unpack it in ~/.local/opt); on macOS the .dmg plus the {self.cli_name} .zip (unzip it in "
@@ -566,6 +668,10 @@ class App:
     def no_cli(self, found: "Install") -> str:
         """The message for an install without the headless CLI. It never sends the user to a plain
         install.sh run, which counts this install and skips the app (the 2026-12-03 review: a loop)."""
+        if WINDOWS:
+            return (f"found {self.title} at {found.where}, but not its {self.cli_name}.exe, the part the tools "
+                    f"run. The Windows release puts it next to {self.gui_name}.exe ({RELEASES.format(name=self.name)}):"
+                    f" reinstall it, put it on PATH or set {self.env_prefix}_LITE_CLI to it")
         return (f"found {self.title} at {found.where}, but not its {self.cli_name}, the part the tools run. Every "
                 f"release has it ({RELEASES.format(name=self.name)}: the .tar.gz's bin/, the .deb, .rpm and Arch "
                 f"package, the AppImage; on macOS its own .zip): put it on PATH or set {self.env_prefix}_LITE_CLI "
@@ -719,11 +825,11 @@ def plan_and_out(args: list[str], plan_first: bool = True) -> list[str]:
         return one_word(a) and bool(re.fullmatch(r"\.[A-Za-z0-9]{1,6}", Path(a).suffix))
 
     def folder(a: str) -> bool:  # ~/texout, /tmp/x/bricks: one path-like word, no ending
-        return one_word(a) and not Path(a).suffix and (a.startswith(("/", "~", ".")) or "/" in a or
+        return one_word(a) and not Path(a).suffix and (a.startswith(("/", "~", ".")) or path_start(a) or path_sep_in(a) or
                                                         Path(a).expanduser().is_dir())
 
     def words(a: str) -> bool:  # plan text, not a file name or a path
-        return "\n" in a or (" " in a and not a.startswith(("/", "~", "./", "../")) and not Path(a).exists())
+        return "\n" in a or (" " in a and not path_start(a) and not Path(a).exists())
 
     ending = Path(plan).suffix.lower()
     if one_word(plan) and ending in PLAN_ENDINGS and not Path(plan).expanduser().exists():
@@ -1331,12 +1437,12 @@ def _looks_like_path(key: str, v, doc: str, base: Path) -> bool:
     transform/position, Frame 1/Circle and layer.opacity are not."""
     if not isinstance(v, str) or not v.strip() or "\n" in v:
         return False
-    if v.startswith(("/", "~", "./", "../")):
+    if path_start(v):
         return True
     end = re.search(r"(?<=[^.\s/])\.([A-Za-z][A-Za-z0-9]{0,11})$", v)
     if end and end.group(1).lower() in MEDIA:
         return True
-    if "/" in v:
+    if path_sep_in(v):
         try:
             return (base / v).parent.is_dir()
         except (OSError, ValueError):
@@ -1416,6 +1522,8 @@ def step_files(ident: str, params, doc=None, inputs=(), base: Path | None = None
                 continue
             out = out or bool(saver and NAME_KEYS.search(key))  # anim.savePreset path=, brush.saveLibrary path=
             try:
+                if "\0" in str(v):  # Windows' exists() says False for a NUL where Linux raises
+                    raise ValueError("embedded null character in path")
                 f = Path(os.path.expanduser(v))
                 f = (f if f.is_absolute() else base / f).resolve()
                 there = f.exists()
@@ -1676,7 +1784,7 @@ class Control:
                          secret_env={token_env: self.token_file.read_text()} if token_env else None)
         log = open(self.dir / "app.log", "w")
         proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                                stdin=subprocess.DEVNULL, start_new_session=True)
+                                stdin=subprocess.DEVNULL, **detached())
         for _ in range(90):
             if self.port_open(port):
                 self.state.write_text(json.dumps({"port": port, "pid": proc.pid}))

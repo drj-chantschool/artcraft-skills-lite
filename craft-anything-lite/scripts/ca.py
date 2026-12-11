@@ -28,9 +28,10 @@ import subprocess
 import sys
 import wave
 import zlib
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import WINDOWS, abs_path  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (REPLACE, App, Failed, Mcp, Problems, decode_png, did_you_mean, fail, guard_outputs,  # noqa: E402
                   parse_step, plan_lines, read_plan_text, report, resolve, settings, step_files)
@@ -627,8 +628,8 @@ def compile_plan(text: str, base: Path, out_kind: str, chk: Problems) -> Plan:
 
 def inside_out(v) -> bool:
     """A name for a file or folder inside OUT (textures, zip/textures), never a path that leaves it."""
-    return isinstance(v, str) and bool(v.strip()) and not v.startswith(("/", "~")) \
-        and ".." not in PurePosixPath(v).parts
+    return isinstance(v, str) and bool(v.strip()) and not abs_path(v) \
+        and ".." not in PurePosixPath(v).parts and not (WINDOWS and ".." in PureWindowsPath(v).parts)
 
 
 def suggest(word: str, choices) -> str:
@@ -737,7 +738,7 @@ def check_step(s: dict, tools: dict, clean: set, base: Path, out_kind: str, chk:
                 chk.add(where, f"{name}: {msg}")
             continue
         for x in (v if isinstance(v, list) else [v]):  # any other value naming a file is read: an input
-            if isinstance(x, str) and x.startswith(("/", "~")):
+            if isinstance(x, str) and abs_path(x):
                 try:
                     if (p := Path(os.path.expanduser(x))).exists():
                         item["files"].append(p.resolve())

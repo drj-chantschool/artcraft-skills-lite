@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (App, Failed, Mcp, Problems, check_steps, decode_png, describe, did_you_mean,  # noqa: E402
                   encode_png, fail, fmt, guard_outputs, out_path, parse_step, prose_params, read_plan_text,
@@ -1705,7 +1706,7 @@ def cmd_start(file: str | None, port: int) -> None:
     log = open(STATE / "app.log", "w")
     run = APP.launch("--control", str(port), gui=True, env={"DECKCRAFT_NO_RECOVERY": 1, "DECKCRAFT_NO_PREFS": 1})
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **detached())
     for _ in range(90):
         if port_open(port):
             break
@@ -1762,7 +1763,7 @@ def cmd_save(out: str) -> None:
 def cmd_quit() -> None:
     st = live_state()
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, KeyError, PermissionError):
         pass
     for _ in range(20):

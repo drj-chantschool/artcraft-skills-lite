@@ -1,6 +1,6 @@
 ---
 name: pdfcraft-lite
-description: Work on PDFs with PdfCraft (ArtCraft's Acrobat, any install on Linux) through one small tool, pdfcraft-lite. Use for any PDF job - merge or combine PDFs, split, extract, reorder, rotate or delete pages, compress, watermark, stamp, page numbers, headers and footers, Bates numbers, fill and flatten forms, sign (typed or digital ID), redact names, emails and numbers for real, OCR a scan, password protect or unlock, highlight and add notes, add text or a logo to a page, PDF/A, pictures to PDF, pages to PNG/JPG, PDF to text, Word or Markdown, reading a PDF's text, pages and form fields - or when the user mentions PdfCraft or Acrobat.
+description: Work on PDFs with PdfCraft (ArtCraft's Acrobat, any install on Linux or Windows) through one small tool, pdfcraft-lite. Use for any PDF job - merge or combine PDFs, split, extract, reorder, rotate or delete pages, compress, watermark, stamp, page numbers, headers and footers, Bates numbers, fill and flatten forms, sign (typed or digital ID), redact names, emails and numbers for real, OCR a scan, password protect or unlock, highlight and add notes, add text or a logo to a page, PDF/A, pictures to PDF, pages to PNG/JPG, PDF to text, Word or Markdown, reading a PDF's text, pages and form fields - or when the user mentions PdfCraft or Acrobat.
 metadata:
   upstream: midasmatterhorn/artcraft-skills@3d9d6302cac836ad379337ae9ba7afe9cbdac01a pdfcraft/
   app: PdfCraft 0.23.2 (1955e5635)
@@ -10,7 +10,7 @@ metadata:
 
 You work on PDFs by writing a PLAN (a few short lines) and running the `pdfcraft-lite`
 tool in the shell. It prints a few plain lines and exits 0 on success, 1 on failure. If
-`pdfcraft-lite` is not found, run `python3 <this skill's folder>/scripts/pf.py` instead.
+`pdfcraft-lite` is not found, run `python3 <this skill's folder>/scripts/pf.py` (`python` on Windows) instead.
 
 ## Rules
 

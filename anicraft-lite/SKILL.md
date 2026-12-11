@@ -10,7 +10,7 @@ metadata:
 
 You make animations by writing a PLAN (a short text file) and running the `anicraft-lite`
 tool in the shell. It prints a few plain lines and exits 0 on success, 1 on failure. If
-`anicraft-lite` is not found, run `python3 <this skill's folder>/scripts/ac.py` instead.
+`anicraft-lite` is not found, run `python3 <this skill's folder>/scripts/ac.py` (`python` on Windows) instead.
 
 ## Rules
 

@@ -10,7 +10,7 @@ metadata:
 
 You make audio by writing a PLAN (a short text file) and running the `soundcraft-lite`
 tool in the shell. It prints a few plain lines and exits 0 on success, 1 on failure. If
-`soundcraft-lite` is not found, run `python3 <this skill's folder>/scripts/sc.py` instead.
+`soundcraft-lite` is not found, run `python3 <this skill's folder>/scripts/sc.py` (`python` on Windows) instead.
 
 ## Rules
 

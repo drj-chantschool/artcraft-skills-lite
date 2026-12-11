@@ -11,7 +11,7 @@ metadata:
 You write documents as a PLAN (short lines, one thing per line) and run the
 `wordcraft-lite` tool in the shell. It prints a few plain lines and exits 0 on success,
 1 on failure. If `wordcraft-lite` is not found, run
-`python3 <this skill's folder>/scripts/wc.py` instead.
+`python3 <this skill's folder>/scripts/wc.py` (`python` on Windows) instead.
 
 ## Rules
 

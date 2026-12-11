@@ -377,6 +377,8 @@ class NativeInstall(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return r.stdout
 
+    @unittest.skipIf(sys.platform == "win32", "Windows: its fake rsvg-convert is a shell script")
+
     def test_a_chart_picture_uses_your_rsvg_convert_and_says_plainly_when_there_is_none(self):
         out = self.picture(str(self.tmp / "nothing-here"))
         self.assertIn("Failed: could not draw the chart as a picture: rsvg-convert is not installed", out)
@@ -389,6 +391,8 @@ class NativeInstall(unittest.TestCase):
         self.assertIn("chart 1 of 1 on Sheet1, 80x60", self.picture(str(tools)))
         self.assertIn("-z 2 -o", (self.tmp / "part.png").read_text())  # the host's, run directly
 
+    @unittest.skipIf(sys.platform == "win32", "Windows: the fake app is a .cmd, so tasklist names cmd.exe, not gridcraft.exe, and quit rightly leaves it")
+
     def test_start_runs_the_app_itself_and_quit_closes_it(self):
         import fake_native_app
         port = free_port()
@@ -398,7 +402,8 @@ class NativeInstall(unittest.TestCase):
         self.assertIn(f"GridCraft is open, remote control on port {port}", r.stdout)
         rec = json.loads((self.tmp / "record.json").read_text())
         state = json.loads((self.tmp / "state" / "state.json").read_text())
-        self.assertEqual(state["pid"], rec["pid"])  # natively the launched process is the app
+        if sys.platform != "win32":  # Windows: the fake is a .cmd, so cmd.exe is what was launched
+            self.assertEqual(state["pid"], rec["pid"])  # natively the launched process is the app
         token = (self.tmp / "state" / "control.token").read_text()
         self.assertEqual(rec["env"]["GRIDCRAFT_CONTROL_TOKEN"], token)
         self.assertEqual(rec["env"]["GRIDCRAFT_NO_PREFS"], "1")

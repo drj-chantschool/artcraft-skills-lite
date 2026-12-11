@@ -173,7 +173,7 @@ def saturation(hexcol: str) -> float:
 @unittest.skipUnless(have_app(), SKIP)
 class Headless(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="pc-test-", dir="/tmp"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="pc-test-", dir=None if sys.platform == "win32" else "/tmp"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
     def test_help_lists_every_command(self):
@@ -482,7 +482,7 @@ class Words(unittest.TestCase):
     arithmetic a small model got wrong: sizes, centres, baselines, read from the picture."""
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="pc-test-", dir="/tmp"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="pc-test-", dir=None if sys.platform == "win32" else "/tmp"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
     def run_words(self, steps: str, name="out.png", src=FIGURE):
@@ -807,7 +807,7 @@ class RedactScrub(unittest.TestCase):
         return code, out.getvalue() + "\n".join(notes)
 
     def test_a_store_of_pixels_redact_does_not_know_refuses_the_save(self):
-        with tempfile.TemporaryDirectory(dir="/tmp") as t:
+        with tempfile.TemporaryDirectory(dir=None if sys.platform == "win32" else "/tmp") as t:
             tmp = Path(t)
             for doc, extra, where in [
                     ({"timeline": {"frames": [{"surface": {"tiles": [{"hash": "bb"}]}}]}}, None,
@@ -826,7 +826,7 @@ class RedactScrub(unittest.TestCase):
 
     def test_after_a_redact_only_the_stores_from_before_it_are_refused(self):
         # Verifier of the third fix: a layer made after the redact (a caption's cache) refused the save
-        with tempfile.TemporaryDirectory(dir="/tmp") as t:
+        with tempfile.TemporaryDirectory(dir=None if sys.platform == "win32" else "/tmp") as t:
             doc = {"layers": [{"id": 1, "content": {"kind": "raster", "surface": {"tiles": [{"hash": "aa"}]}}},
                               {"id": 2, "content": {"kind": "text", "cache": {"tiles": [{"hash": "bb"}]}}}]}
             self.assertEqual(self.scrub(self.pcraft(Path(t), doc))[0], 1)  # nothing known: refused
@@ -843,7 +843,7 @@ class RedactScrub(unittest.TestCase):
                 self.assertEqual(got, code, out.getvalue())
 
     def test_patterns_and_raw_psd_data_go_and_what_only_they_used(self):
-        with tempfile.TemporaryDirectory(dir="/tmp") as t:
+        with tempfile.TemporaryDirectory(dir=None if sys.platform == "win32" else "/tmp") as t:
             path = self.pcraft(Path(t), {"patterns": [{"name": "Face", "surface": {"tiles": [{"hash": "bb"}]}}],
                                          "text_styles": {"psd_raw": "cc"}})
             code, said = self.scrub(path)
@@ -916,7 +916,7 @@ class LiveSaveGuards(unittest.TestCase):
     `open` (or the app's own File > Open) loaded. Checked with a stand-in app: no window."""
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="pc-test-", dir="/tmp"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="pc-test-", dir=None if sys.platform == "win32" else "/tmp"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.pc = load_pc()
         lite = sys.modules[self.pc.Problems.__module__]
@@ -973,6 +973,8 @@ class LiveSaveGuards(unittest.TestCase):
                 self.assertEqual(mod.read_roots(), want, kind)
                 self.assertFalse(mod.in_write_root("/tmp/x.png"), kind)
                 self.assertTrue(mod.in_write_root(Path.home() / "x.png"), kind)
+
+    @unittest.skipIf(sys.platform == "win32", "Windows: the temp folder is inside your home folder there")
 
     def test_a_native_app_still_saves_outside_home_through_the_cache(self):
         """Natively lite's in_sandbox() says yes to every path, but the open app writes only in home (its
@@ -1079,7 +1081,7 @@ class Live(unittest.TestCase):
     """One app, one walk through every live command. Uses its own state folder."""
 
     def test_start_open_do_layers_shot_save_quit(self):
-        tmp = Path(tempfile.mkdtemp(prefix="pc-live-", dir="/tmp"))
+        tmp = Path(tempfile.mkdtemp(prefix="pc-live-", dir=None if sys.platform == "win32" else "/tmp"))
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         env = {**os.environ, "PHOTOCRAFT_LITE_STATE": str(tmp / "state")}  # never the user's open app
         try:

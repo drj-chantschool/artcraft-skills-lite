@@ -17,6 +17,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import (App, Failed, Problems, check_steps, decode_png, describe, did_you_mean,  # noqa: E402
                   encode_png, fail, fmt, guard_outputs, in_sandbox, out_path, parse_step, plan_lines, read_plan_text,
                   report, resolve, settings, sheet)
@@ -882,7 +883,7 @@ def cmd_start(file: str | None, port: int) -> None:
     run = APP.launch("--memory", "--no-demo", "--control", str(port), *extra, gui=True,
                      env={"LIGHTCRAFT_CONFIG_DIR": str(STATE / "config")})
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **detached())
     for _ in range(90):
         try:
             socket.create_connection(("127.0.0.1", port), timeout=1).close()
@@ -964,7 +965,7 @@ def cmd_quit() -> None:
     except (OSError, ValueError):
         fail("no app was started by lightcraft-lite")
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, KeyError, PermissionError):
         pass
     (STATE / "state.json").unlink(missing_ok=True)

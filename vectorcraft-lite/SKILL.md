@@ -10,7 +10,7 @@ metadata:
 
 You draw by writing a PLAN (short lines, one thing per line) and running the
 `vectorcraft-lite` tool in the shell. It prints a few plain lines and exits 0 on success, 1 on
-failure. If `vectorcraft-lite` is not found, run `python3 <this skill's folder>/scripts/vc.py`.
+failure. If `vectorcraft-lite` is not found, run `python3 <this skill's folder>/scripts/vc.py` (`python` on Windows).
 
 ## Rules
 

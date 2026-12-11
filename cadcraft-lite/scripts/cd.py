@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (HOME, App, Control, Failed, Mcp, Problems, check_steps, command_doc,  # noqa: E402
                   decode_png, did_you_mean, fail, fmt, guard_outputs, out_path, parse_step, plan_lines, raw_value,
@@ -2370,7 +2371,8 @@ def token_paths(port: int) -> list[Path]:
     found = []
     try:  # the path the app logged (start's log is fresh for this launch)
         log = (STATE / "app.log").read_text(errors="replace")
-        found = [Path(m) for m in re.findall(r"(/[^\s'\"]*" + re.escape(name) + ")", log)]
+        # /run/user/1000/... on Linux and macOS, C:\Users\...\ on Windows
+        found = [Path(m) for m in re.findall(r"((?:/|[A-Za-z]:[\\/])[^\s'\"]*" + re.escape(name) + ")", log)]
     except OSError:
         pass
     runtime = os.environ.get("XDG_RUNTIME_DIR")
@@ -2430,7 +2432,7 @@ def cmd_start(file: str | None, port: int) -> None:
     log = open(STATE / "app.log", "w")
     run = APP.launch("--control", str(port), *extra, gui=True, env={"CADCRAFT_CONFIG_DIR": str(STATE / "config")})
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **detached())
     for _ in range(90):
         tok = token_file(port) if CTL.port_open(port) else None
         if tok:
@@ -2528,7 +2530,7 @@ def cmd_quit() -> None:
     pid = st.get("pid") or (app_pid(port) if port else None)
     if port and CTL.port_open(port) and pid:
         try:
-            os.kill(pid, signal.SIGTERM)
+            end_process(pid, group=False)
         except (ProcessLookupError, PermissionError):
             pass
     if port and not CTL.port_open(port):

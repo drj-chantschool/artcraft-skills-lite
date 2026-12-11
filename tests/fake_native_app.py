@@ -16,7 +16,7 @@ WINDOW = r'''#!PYTHON
 import json, os, secrets, socket, sys, threading
 args = sys.argv[1:]
 port = int(args[args.index("--control") + 1])
-name = os.path.basename(sys.argv[0])
+name = os.path.basename(sys.argv[0]).removesuffix(".py")
 keep = {k: v for k, v in os.environ.items() if k.startswith(name.upper() + "_")}
 with open(os.environ["FAKE_RECORD"], "w") as f:
     json.dump({"argv": sys.argv, "pid": os.getpid(), "env": keep}, f)
@@ -52,6 +52,15 @@ def install(tmp: Path, name: str) -> dict:
     """Write the fake <name> and <name>-cli into tmp/bin; the environment that makes a tool use them."""
     bin_ = Path(tmp) / "bin"
     bin_.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":  # no shebangs: a .cmd runs each (the window's code in <name>.py)
+        script = bin_ / f"{name}.py"
+        script.write_text(WINDOW.replace("#!PYTHON\n", "", 1))
+        gui, cli = bin_ / f"{name}.cmd", bin_ / f"{name}-cli.cmd"
+        gui.write_text(f'@"{sys.executable}" "{script}" %*\r\n')
+        cli.write_text(f"@echo {name}-cli 0.0.1 (0123456789abcdef0123456789abcdef01234567)\r\n")
+        prefix = name.upper().replace("-", "_")
+        return {**os.environ, f"{prefix}_LITE_INSTALL": "native", f"{prefix}_LITE_CLI": str(cli),
+                f"{prefix}_LITE_GUI": str(gui), "FAKE_RECORD": str(Path(tmp) / "record.json")}
     gui, cli = bin_ / name, bin_ / f"{name}-cli"
     gui.write_text(WINDOW.replace("PYTHON", sys.executable, 1))
     cli.write_text(CLI.replace("NAME", name))
@@ -64,6 +73,11 @@ def install(tmp: Path, name: str) -> dict:
 
 def running(pid: int) -> bool:
     """Is pid alive (and not a zombie)?"""
+    if sys.platform == "win32":  # tasklist (os.kill(pid, 0) would end it there)
+        import subprocess
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True,
+                             text=True).stdout
+        return f'"{pid}"' in out
     try:
         return Path(f"/proc/{pid}/stat").read_text().split(") ")[-1][:1] not in ("Z", "X")
     except OSError:

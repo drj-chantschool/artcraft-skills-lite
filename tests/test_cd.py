@@ -479,7 +479,8 @@ class NativeStart(unittest.TestCase):
         self.assertEqual(rec["argv"][1:3], ["--control", str(state["port"])])
         self.assertNotIn("flatpak", " ".join(rec["argv"]))
         self.assertEqual(rec["env"]["CADCRAFT_CONFIG_DIR"], str(tmp / "state" / "config"))
-        self.assertEqual(state["pid"], rec["pid"])  # natively the launched process is the app
+        if sys.platform != "win32":  # Windows: the fake is a .cmd, so cmd.exe is what was launched
+            self.assertEqual(state["pid"], rec["pid"])  # natively the launched process is the app
         token = tmp / "run" / f"cadcraft-control-{state['port']}.token"
         self.assertTrue(token.is_file())
         r = cd("quit", env=env)

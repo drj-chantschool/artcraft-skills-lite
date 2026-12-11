@@ -1362,12 +1362,12 @@ def _looks_like_path(key: str, v, doc: str, base: Path) -> bool:
     transform/position, Frame 1/Circle and layer.opacity are not."""
     if not isinstance(v, str) or not v.strip() or "\n" in v:
         return False
-    if v.startswith(("/", "~", "./", "../")):
+    if lite.path_start(v):
         return True
     end = re.search(r"(?<=[^.\s/])\.([A-Za-z][A-Za-z0-9]{0,11})$", v)
     if end and end.group(1).lower() in MEDIA:
         return True
-    if "/" in v:
+    if lite.path_sep_in(v):
         try:
             return (base / v).parent.is_dir()
         except (OSError, ValueError):
@@ -2390,7 +2390,7 @@ def cmd_start(port: int) -> None:
                      secret_env={"FILMCRAFT_CONTROL_TOKEN": TOKEN.read_text()})
     log = open(STATE_DIR / "app.log", "w")
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **lite.detached())
     for _ in range(60):
         if port_open(port):
             STATE.write_text(json.dumps({"port": port}))

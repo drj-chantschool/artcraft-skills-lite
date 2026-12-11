@@ -10,7 +10,7 @@ metadata:
 
 You build spreadsheets by writing a PLAN (short lines) and running the `gridcraft-lite` tool
 in the shell. It prints a few plain lines and exits 0 on success, 1 on failure. If
-`gridcraft-lite` is not found, run `python3 <this skill's folder>/scripts/gr.py` instead.
+`gridcraft-lite` is not found, run `python3 <this skill's folder>/scripts/gr.py` (`python` on Windows) instead.
 
 ## Rules
 

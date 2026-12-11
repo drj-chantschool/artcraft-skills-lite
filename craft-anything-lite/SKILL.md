@@ -1,6 +1,6 @@
 ---
 name: craft-anything-lite
-description: Study the user's own files, game builds and programs with Craft Anything (ArtCraft's inspection workbench, any install on Linux) through one small tool, craft-anything-lite. Use to find out what a file is (format, engine, picture size, sound length, metadata), look inside or extract the user's own archives and game packs (zip, Godot .pck, Unity, Unreal .pak) to get their textures, sounds and models back, inspect their own executables (sections, imports, strings, functions, which compiler or engine), read SQLite saves, study a website's built files, diff two builds, archives, databases or pictures, and write an investigation report (Markdown or HTML) - or when the user mentions Craft Anything.
+description: Study the user's own files, game builds and programs with Craft Anything (ArtCraft's inspection workbench, any install on Linux or Windows) through one small tool, craft-anything-lite. Use to find out what a file is (format, engine, picture size, sound length, metadata), look inside or extract the user's own archives and game packs (zip, Godot .pck, Unity, Unreal .pak) to get their textures, sounds and models back, inspect their own executables (sections, imports, strings, functions, which compiler or engine), read SQLite saves, study a website's built files, diff two builds, archives, databases or pictures, and write an investigation report (Markdown or HTML) - or when the user mentions Craft Anything.
 metadata:
   upstream: midasmatterhorn/artcraft-skills@3d9d6302cac836ad379337ae9ba7afe9cbdac01a craft-anything/
   app: Craft Anything 0.6.1 (48a9c5a60)
@@ -10,7 +10,7 @@ metadata:
 
 You study files by writing a PLAN (a few short lines) and running the `craft-anything-lite`
 tool in the shell. It prints the findings in plain lines and exits 0 on success, 1 on failure.
-If `craft-anything-lite` is not found, run `python3 <this skill's folder>/scripts/ca.py` instead.
+If `craft-anything-lite` is not found, run `python3 <this skill's folder>/scripts/ca.py` (`python` on Windows) instead.
 
 ## Rules
 

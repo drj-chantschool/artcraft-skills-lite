@@ -24,6 +24,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (App, Failed, Problems, check_steps, command_doc, decode_png, describe,  # noqa: E402
                   did_you_mean, encode_png, fail, fmt, guard_outputs, parse_step, plan_lines, png_alpha,
@@ -1337,7 +1338,7 @@ def cmd_start(doc: str | None, port: int) -> None:
     log = open(STATE / "app.log", "w")
     run = app_cmd(extra, port, token)
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **detached())
     log.close()  # the app has its own copy
     old = os.umask(0o077)
     for _ in range(90):
@@ -1408,7 +1409,7 @@ def cmd_quit() -> None:
     except (OSError, ValueError):
         fail("no app was started by anicraft-lite")
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, KeyError, PermissionError):
         pass
     (STATE / "state.json").unlink(missing_ok=True)

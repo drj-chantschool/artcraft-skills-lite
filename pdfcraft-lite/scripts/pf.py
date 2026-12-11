@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (PATH_KEYS, App, Failed, Mcp, Problems, decode_png, describe, did_you_mean,  # noqa: E402
                   encode_png, fail, fmt, guard_outputs, out_path, parse_step, plan_lines, raw_value,
@@ -2425,7 +2426,7 @@ def cmd_start(file: str | None, port: int) -> None:
     log = open(STATE / "app.log", "w")
     run = APP.launch("--new-window", "--control", str(port), "--control-token-file", tok, *extra, gui=True)
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                            start_new_session=True)
+                            **detached())
     for _ in range(90):
         if port_open(port):
             (STATE / "state.json").write_text(json.dumps({"port": port, "pid": proc.pid, "source": extra[0] if extra else None}))
@@ -2512,7 +2513,7 @@ def cmd_quit() -> None:
     if not st.get("pid"):
         fail("no app was started by pdfcraft-lite")
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, PermissionError):
         pass
     (STATE / "state.json").unlink(missing_ok=True)

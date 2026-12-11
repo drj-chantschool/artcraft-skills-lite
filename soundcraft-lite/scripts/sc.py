@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (REPLACE, App, Failed, Mcp, Problems, check_steps, command_doc, did_you_mean, fail,  # noqa: E402
                   fmt, guard_outputs, out_path, parse_step, plan_lines, read_plan_text, report, resolve, settings,
@@ -1361,7 +1362,7 @@ def cmd_start(file: str | None, port: int, quiet: bool) -> None:
     run = APP.launch("--control", str(port), *(["--no-audio"] if quiet else []), *extra, gui=True,
                      env={"SOUNDCRAFT_CONFIG_DIR": str(STATE / "config")})  # any install's window (2026-12-03)
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                            start_new_session=True)
+                            **detached())
     for _ in range(90):
         try:
             socket.create_connection(("127.0.0.1", port), timeout=1).close()
@@ -1432,7 +1433,7 @@ def cmd_quit() -> None:
     except (OSError, ValueError):
         fail("no app was started by soundcraft-lite")
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, KeyError, PermissionError):
         pass
     (STATE / "state.json").unlink(missing_ok=True)
@@ -1460,7 +1461,7 @@ def main(argv: list[str]) -> None:
         fail(f"{cmd} needs {need[cmd]} argument(s); run soundcraft-lite with no arguments for help")
     if cmd == "make":
         args = plan_and_out(args, plan_first=True)  # either order works
-    for sig in (signal.SIGTERM, signal.SIGHUP):  # a time limit's kill runs the clean-ups, as Ctrl-C does
+    for sig in (signal.SIGTERM, *([signal.SIGHUP] if hasattr(signal, "SIGHUP") else [])):  # a time limit's kill runs the clean-ups, as Ctrl-C does
         signal.signal(sig, stopped)
     try:
         if cmd == "levels":

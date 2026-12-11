@@ -6,8 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Agent skills for ArtCraft's apps, written for **small local models** (the user's Qwen 27B):
 short SKILL.md, one wrapper tool per app with plain output, tested recipes. Linux, any
-install of the apps (Flatpak, AppImage, .deb/.rpm/Arch package, .tar.gz; macOS untested,
-Windows not supported). The goal is expert-level use of everything the creative apps can do. Skills (tool,
+install of the apps (Flatpak, AppImage, .deb/.rpm/Arch package, .tar.gz; macOS untested;
+Windows: the release installer's `Program Files\<App>\<app>-cli.exe`, installed by `install.ps1`,
+tested with PdfCraft only). The goal is expert-level use of everything the creative apps can do. Skills (tool,
 tested version): `photocraft-lite` (pc.py, 0.23.1), `filmcraft-lite` (fc.py, 0.21.0),
 `lightcraft-lite` (lc.py, 0.22.0), `effectcraft-lite` (ec.py, 0.26.0), `anicraft-lite`
 (ac.py, 0.3.0), `soundcraft-lite` (sc.py, 0.21.0), `texturecraft-lite` (tc.py, 0.6.1),
@@ -202,6 +203,12 @@ Pipeline:
 - Flatpak sandbox: only the Flatpak gets `--filesystem=home --filesystem=/tmp`, and only there do
   paths elsewhere fail (`in_sandbox`, `resolve`, `out_path` ask the found install); a native app
   reaches what the user can.
+- Windows (`lite.WINDOWS`): the finder searches `WIN_DIRS` (Program Files, `%LOCALAPPDATA%\Programs`)
+  for `<App>`/`<app>`/`<app>-<version>` folders holding `<app>-cli.exe` (`_windows()`; no Flatpak or
+  AppImage there). Start a live app with `Popen(..., **detached())` and end it with
+  `end_process(pid)`, never `start_new_session`/`os.killpg`/`/proc` directly: those don't exist on
+  Windows. `install.ps1` mirrors `install.sh` (same skill list: add new skills to both).
+  `tests/test_windows.py` covers it; Linux-only tests carry `NOT_WINDOWS` or a class skip.
 - Output contract: a few plain lines, exit 0 or 1, errors naming the next thing to do.
   Adding a subcommand means updating `HELP`, the `need` arg-count dict and dispatch in
   `main`, the tool table in SKILL.md, and the test that lists every help command.

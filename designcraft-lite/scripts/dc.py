@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (PATH_KEYS, App, Failed, Mcp, Problems, decode_png, describe, did_you_mean,  # noqa: E402
                   encode_png, fail, fmt, guard_outputs, out_path, parse_step, plan_lines, read_plan_text, report,
@@ -2052,7 +2053,7 @@ def cmd_start(file: str | None, port: int) -> None:
     # Own settings folder; the control port is an argument (DesignCraft's channel has no token).
     run = APP.launch("--control", str(port), *extra, gui=True, env={"DESIGNCRAFT_CONFIG_DIR": STATE / "config"})
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **detached())
     for _ in range(90):
         try:
             socket.create_connection(("127.0.0.1", port), timeout=1).close()
@@ -2116,7 +2117,7 @@ def cmd_quit() -> None:
     except (OSError, ValueError):
         fail("no app was started by designcraft-lite")
     try:
-        os.killpg(st["pid"], signal.SIGTERM)
+        end_process(st["pid"])
     except (ProcessLookupError, KeyError, PermissionError):
         pass
     (STATE / "state.json").unlink(missing_ok=True)

@@ -10,7 +10,7 @@ metadata:
 
 You design by writing a PLAN (short indented lines) and running the `figcraft-lite` tool
 in the shell. It prints a few plain lines and exits 0 on success, 1 on failure. If
-`figcraft-lite` is not found, run `python3 <this skill's folder>/scripts/gc.py` instead.
+`figcraft-lite` is not found, run `python3 <this skill's folder>/scripts/gc.py` (`python` on Windows) instead.
 
 ## Rules
 

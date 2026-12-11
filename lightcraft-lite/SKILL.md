@@ -10,7 +10,7 @@ metadata:
 
 You edit photos by writing a PLAN (a few short lines) and running the `lightcraft-lite`
 tool in the shell. It prints a few plain lines and exits 0 on success, 1 on failure. If
-`lightcraft-lite` is not found, run `python3 <this skill's folder>/scripts/lc.py` instead.
+`lightcraft-lite` is not found, run `python3 <this skill's folder>/scripts/lc.py` (`python` on Windows) instead.
 
 ## Rules
 

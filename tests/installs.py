@@ -57,6 +57,15 @@ def fake_install(tmp, name: str, kind: str) -> dict:
     keeps to it (<APP>_LITE_INSTALL). For tests of a tool's launch lines without the app (with
     mock.patch.dict(os.environ, ...), then a freshly loaded tool module)."""
     a = app(name)
+    if sys.platform == "win32":
+        if kind != "native":
+            raise unittest.SkipTest("no Flatpak on Windows")
+        bin_ = Path(tmp) / f"fake-{name}-{kind}"
+        bin_.mkdir(parents=True, exist_ok=True)
+        for n in (a.cli_name, a.gui_name):
+            (bin_ / f"{n}.cmd").write_text("@exit /b 0\r\n")
+        return {f"{a.env_prefix}_LITE_CLI": str(bin_ / f"{a.cli_name}.cmd"),
+                f"{a.env_prefix}_LITE_GUI": str(bin_ / f"{a.gui_name}.cmd")}
     bin_ = Path(tmp) / f"fake-{name}-{kind}"
     bin_.mkdir(parents=True, exist_ok=True)
     names = [a.cli_name, a.gui_name] if kind == "native" else ["flatpak"]

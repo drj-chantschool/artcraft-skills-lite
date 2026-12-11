@@ -136,8 +136,29 @@ what you can.
 macOS: the tools also look for the release's .dmg app in `/Applications` or
 `~/Applications`, with the CLI from its own .zip on PATH or unzipped into
 `~/Applications`; install.sh runs with macOS's own bash and `ln`, and, with no Flatpak there,
-says to install a missing app yourself. This is untested, as there is no Mac here. Windows
-isn't supported.
+says to install a missing app yourself. This is untested, as there is no Mac here.
+
+### Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1                 # every skill, Claude Code and OpenCode
+powershell -ExecutionPolicy Bypass -File .\install.ps1 pdfcraft-lite   # just one (-Claude, -OpenCode, -Force too)
+```
+
+Install the apps themselves from the ArtCraft launcher or each release's Windows installer:
+install.ps1 doesn't install apps, it only says which it finds. The tools look for
+`<app>-cli.exe` and `<app>.exe` in `Program Files\<App>` (where the installer puts them),
+`%LOCALAPPDATA%\Programs\<App>`, an `<app>-<version>` folder in either, or on PATH;
+`<APP>_LITE_CLI` works as above. install.ps1 needs Python 3.11+ (python.org, not the
+Microsoft Store stub). It links each skill into `%USERPROFILE%\.claude\skills\` with a
+junction (no admin rights needed; it follows this clone like install.sh's link), copies it
+into `.config\opencode\skills\`, and writes two commands per skill into
+`%USERPROFILE%\.local\bin` (added to your user PATH unless `-NoPath`): `<skill>.cmd` for
+PowerShell and cmd, and `<skill>` for Git Bash, which Claude Code on Windows uses. Both run
+Python with `-X utf8`. The live `start`/`quit` commands run the app in its own process group
+and end it with `taskkill`. Tested with PdfCraft (`tests/test_windows.py`, and `test_pf.py`
+against the installed app); the other apps' tools share the same finder and process code
+but haven't run on Windows yet.
 
 install.sh never replaces a skill folder it didn't make (unless `--force`), so it won't clash with
 upstream's `photocraft` or `filmcraft` skills: both can be installed, under different names. A good split
@@ -214,7 +235,8 @@ extract" ~/game/build.pck ~/game/assets   # your own pack only
 ## Layout
 
 ```
-install.sh                       installer
+install.sh                       installer (Linux, macOS)
+install.ps1                      installer (Windows)
 <skill>/SKILL.md                 what the model reads first
 <skill>/references/              recipes.md, gotchas.md (read on demand); filmcraft-lite
                                  also plan.md (every plan word) and live.md (the open app)
@@ -226,7 +248,8 @@ shared/lite.py                   the core every tool shares (finding the app's i
                                  checks); copied into each skill by shared/sync.py
 shared/readme_table.py           writes this README's table from the skills' provenance lines
 tests/test_<x>.py                tests against the installed apps; test_shared.py checks the copies
-                                 and the table, test_finder.py the finder (fake installs)
+                                 and the table, test_finder.py the finder (fake installs),
+                                 test_windows.py the Windows finder, processes and install.ps1
 tests/fixtures/                  original test media: figure.png (a drawing), colors.mp4
                                  (one colour per second, a tone), tone.mp3, demo-steps.txt (.json)
 ```

@@ -11,7 +11,7 @@ metadata:
 You make a material by writing a PLAN (a few short lines) and running the
 `materialcraft-lite` tool in the shell. It prints a few plain lines and exits 0 on success,
 1 on failure. If `materialcraft-lite` is not found, run
-`python3 <this skill's folder>/scripts/mc.py` instead.
+`python3 <this skill's folder>/scripts/mc.py` (`python` on Windows) instead.
 
 ## Rules
 

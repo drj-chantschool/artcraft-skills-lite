@@ -10,7 +10,7 @@ metadata:
 
 You make videos by writing a PLAN (a short text file) and running the `filmcraft-lite`
 tool in the shell. It prints a few plain lines and exits 0 on success, 1 on failure. If
-`filmcraft-lite` is not found, run `python3 <this skill's folder>/scripts/fc.py` instead.
+`filmcraft-lite` is not found, run `python3 <this skill's folder>/scripts/fc.py` (`python` on Windows) instead.
 
 ## Rules
 

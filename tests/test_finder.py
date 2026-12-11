@@ -51,6 +51,7 @@ for name in ("photocraft", "photocraft-cli"):
     return path
 
 
+@unittest.skipIf(sys.platform == "win32", "fake Linux/macOS installs (shebang scripts); Windows: test_windows.py")
 class Finder(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -409,6 +410,7 @@ class Finder(unittest.TestCase):
         self.assertFalse(lite.in_sandbox("/usr/bin/env"))
 
 
+@unittest.skipIf(sys.platform == "win32", "fake Linux/macOS installs (shebang scripts); Windows: test_windows.py")
 class Helper(unittest.TestCase):
     """tests/installs.py: the one "is <app> installed" every test file uses."""
 

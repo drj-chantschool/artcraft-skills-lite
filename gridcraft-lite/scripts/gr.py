@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lite import detached, end_process, WINDOWS  # noqa: E402
 from lite import plan_and_out  # noqa: E402
 from lite import (App, Failed, Problems, check_steps, did_you_mean, fail, fmt, guard_outputs, out_path,  # noqa: E402
                   parse_step, plan_lines, read_plan_text, report, resolve, step_files, value)
@@ -2232,7 +2233,7 @@ def cmd_start(file: str | None, port: int) -> None:
 
     log = open(STATE / "app.log", "w")
     proc = subprocess.Popen(run.argv, env=run.env, stdout=log, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+                            stdin=subprocess.DEVNULL, **detached())
     for _ in range(90):
         time.sleep(0.5)
         if not sandboxed and proc.poll() is not None:
@@ -2252,6 +2253,12 @@ def cmd_start(file: str | None, port: int) -> None:
 
 
 def cmdline(pid: int) -> str:
+    if WINDOWS:  # no /proc or ps: tasklist names the program (gridcraft.exe), enough for kill_app
+        try:
+            return subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True,
+                                  text=True, timeout=10, stdin=subprocess.DEVNULL).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
     try:
         return Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
     except OSError:
@@ -2270,7 +2277,7 @@ def kill_app(pid: int) -> None:
     if "gridcraft" not in cmdline(pid).lower():  # macOS: GridCraft.app/Contents/MacOS/GridCraft
         return
     try:
-        os.killpg(os.getpgid(pid), signal.SIGTERM)
+        end_process(pid if WINDOWS else os.getpgid(pid))
     except (ProcessLookupError, PermissionError):
         pass
 
